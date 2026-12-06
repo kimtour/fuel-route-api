@@ -1,0 +1,182 @@
+{
+  "info": {
+    "name": "US Fuel Route",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Multi-stop trip",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/route/?start=Memphis, TN&finish=Albuquerque, NM",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "route",
+            ""
+          ],
+          "query": [
+            {
+              "key": "start",
+              "value": "Memphis, TN"
+            },
+            {
+              "key": "finish",
+              "value": "Albuquerque, NM"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"Route and purchases\", () => { pm.expect(r.route.type).to.equal(\"LineString\"); pm.expect(r.fuel_stops.length).to.be.at.least(1); });",
+              "console.log(r.distance_miles + \" miles, $\" + r.total_spent_usd, r.fuel_stops.map(s => s.name).join(\", \"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repeat trip",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/route/?start=Memphis, TN&finish=Albuquerque, NM",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "route",
+            ""
+          ],
+          "query": [
+            {
+              "key": "start",
+              "value": "Memphis, TN"
+            },
+            {
+              "key": "finish",
+              "value": "Albuquerque, NM"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"Route and purchases\", () => { pm.expect(r.route.type).to.equal(\"LineString\"); pm.expect(r.fuel_stops.length).to.be.at.least(1); });",
+              "console.log(r.distance_miles + \" miles, $\" + r.total_spent_usd, r.fuel_stops.map(s => s.name).join(\", \"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Non-US destination",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/route/?start=Memphis, TN&finish=Paris, FR",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "route",
+            ""
+          ],
+          "query": [
+            {
+              "key": "start",
+              "value": "Memphis, TN"
+            },
+            {
+              "key": "finish",
+              "value": "Paris, FR"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "JSON POST with coordinates",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/route/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"start\": \"35.14953,-90.04898\", \"finish\": \"Albuquerque, NM\", \"initial_gallons\": 50}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"Route and purchases\", () => { pm.expect(r.route.type).to.equal(\"LineString\"); pm.expect(r.fuel_stops.length).to.be.at.least(1); });",
+              "console.log(r.distance_miles + \" miles, $\" + r.total_spent_usd, r.fuel_stops.map(s => s.name).join(\", \"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Empty tank with departure estimate",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/route/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Dallas, TX\",\n  \"finish\": \"Phoenix, AZ\",\n  \"initial_gallons\": 0\n}"
+        }
+      }
+    }
+  ]
+}

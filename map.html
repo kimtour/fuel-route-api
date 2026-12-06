@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fuel route</title>
+<link rel="stylesheet" href="/static/leaflet/leaflet.css">
+<style>body{margin:0;font:16px system-ui}header{padding:1rem}#map{height:83vh}</style>
+<header id="summary" aria-live="polite">Loading route…</header><div id="map"></div>
+<script src="/static/leaflet/leaflet.js"></script>
+<script>
+(async()=>{
+ const summary=document.querySelector('#summary');
+ try {
+ const response=await fetch('/api/route/'+location.search), data=await response.json();
+ if(!response.ok) throw Error(data.error);
+ const map=L.map('map'), line=L.geoJSON(data.route).addTo(map);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map);
+ map.fitBounds(line.getBounds(),{padding:[25,25]});
+ const pts=data.route.coordinates;
+ function marker(point,label){const node=document.createElement('span');node.textContent=label;
+ L.marker([point[1],point[0]]).addTo(map).bindPopup(node);}
+ marker(pts[0],'Start');marker(pts[pts.length-1],'Finish');
+ data.fuel_stops.forEach(s=>marker(s.coordinates,s.name+' · '+s.gallons+' gal · $'+s.cost_usd));
+ summary.textContent=data.distance_miles+' miles · '+data.fuel_stops.length+' purchases · $'+data.total_spent_usd+' purchased · $'+data.total_fuel_cost_usd+' estimated trip fuel cost';
+ } catch(error){summary.textContent=error.message;}
+})();
+</script></html>
